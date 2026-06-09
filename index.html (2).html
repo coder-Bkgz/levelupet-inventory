@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory — Level Up ET</title>
+<style>
+  :root {
+    --ink: #111111;
+    --ink-soft: #555555;
+    --ink-faint: #999999;
+    --rule: #e0e0e0;
+    --rule-dark: #cccccc;
+    --bg: #f8f8f6;
+    --surface: #ffffff;
+    --accent: #1a1a1a;
+    --accent-text: #ffffff;
+    --trash-bg: #faf8f5;
+    --done-bg: #f0f0ee;
+    --red: #c0392b;
+    --green: #27ae60;
+    --mono: 'Courier New', Courier, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--accent);
+    color: var(--accent-text);
+    padding: 14px 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 2px solid #000;
+  }
+  header h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  header span {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    opacity: 0.55;
+    text-transform: uppercase;
+  }
+
+  /* ── Layout ── */
+  .main-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 32px 64px;
+  }
+
+  section { margin-bottom: 40px; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule-dark);
+    margin-bottom: 16px;
+  }
+
+  /* ── Entry Form ── */
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--rule-dark);
+    padding: 24px 28px;
+    max-width: 680px;
+  }
+
+  /* Step 1 */
+  #step1 { display: flex; gap: 10px; align-items: flex-end; }
+  #step1 label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; color: var(--ink-soft); }
+  #step1 input[type="text"] {
+    height: 36px; padding: 0 12px;
+    border: 1px solid var(--rule-dark);
+    font-size: 13px; font-family: var(--mono);
+    background: var(--bg); color: var(--ink);
+    width: 280px; outline: none;
+  }
+  #step1 input[type="text"]:focus { border-color: var(--ink); }
+
+  /* Step 2 */
+  #step2 { display: none; }
+  #step2.active { display: block; }
+
+  .step2-product-label {
+    font-size: 12px; color: var(--ink-soft); margin-bottom: 18px;
+  }
+  .step2-product-label strong {
+    font-family: var(--mono); font-size: 14px; color: var(--ink);
+  }
+
+  .form-group { margin-bottom: 20px; }
+  .form-group > label {
+    display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-soft); margin-bottom: 10px;
+  }
+
+  /* Size grid */
+  .size-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  .size-cell label {
+    display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; text-align: center; color: var(--ink-soft); margin-bottom: 4px;
+  }
+  .size-cell input[type="number"] {
+    width: 100%; height: 34px; text-align: center;
+    border: 1px solid var(--rule-dark); font-size: 13px; font-family: var(--mono);
+    background: var(--bg); color: var(--ink); outline: none;
+    -moz-appearance: textfield;
+  }
+  .size-cell input[type="number"]::-webkit-outer-spin-button,
+  .size-cell input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .size-cell input[type="number"]:focus { border-color: var(--ink); }
+
+  /* Colors */
+  .color-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .color-chip {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border: 1px solid var(--rule-dark);
+    background: var(--bg); font-size: 12px; cursor: pointer;
+    user-select: none;
+  }
+  .color-chip input[type="checkbox"] { margin: 0; cursor: pointer; }
+  .color-chip:has(input:checked) {
+    background: var(--ink); color: var(--accent-text); border-color: var(--ink);
+  }
+
+  .custom-color-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .custom-color-row input[type="text"] {
+    height: 30px; padding: 0 10px; border: 1px solid var(--rule-dark);
+    font-size: 12px; background: var(--bg); color: var(--ink); outline: none; width: 180px;
+  }
+  .custom-color-row input[type="text"]:focus { border-color: var(--ink); }
+
+  /* Buttons */
+  button {
+    cursor: pointer; border: none; outline: none;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.05em;
+    padding: 0 14px; height: 32px; display: inline-flex; align-items: center;
+  }
+  .btn-primary { background: var(--ink); color: var(--accent-text); }
+  .btn-primary:hover { background: #333; }
+  .btn-secondary { background: var(--done-bg); color: var(--ink); border: 1px solid var(--rule-dark); }
+  .btn-secondary:hover { background: var(--rule-dark); }
+  .btn-ghost { background: transparent; color: var(--ink-soft); border: 1px solid var(--rule-dark); }
+  .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover { background: #a93226; }
+  .btn-done { background: #2c2c2c; color: #fff; font-size: 11px; padding: 0 10px; height: 26px; }
+  .btn-done:hover { background: #444; }
+  .btn-sm { height: 26px; font-size: 11px; padding: 0 10px; }
+
+  .form-actions { display: flex; gap: 10px; align-items: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
+
+  /* ── Tables ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); }
+  thead tr { background: var(--accent); color: var(--accent-text); }
+  thead th {
+    padding: 9px 12px; text-align: left;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  thead th.num { text-align: center; }
+
+  tbody tr { border-bottom: 1px solid var(--rule); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #fafafa; }
+
+  td {
+    padding: 8px 12px; font-size: 12px;
+    vertical-align: middle;
+  }
+  td.code { font-family: var(--mono); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  td.num { text-align: center; font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+  td.num.zero { color: var(--rule-dark); }
+  td.colors { max-width: 200px; }
+  .color-tag {
+    display: inline-block; padding: 1px 7px;
+    background: var(--done-bg); border: 1px solid var(--rule);
+    font-size: 10px; margin: 1px 2px 1px 0;
+  }
+  td.actions { text-align: right; white-space: nowrap; }
+
+  /* empty state */
+  .empty-row td { text-align: center; padding: 32px; color: var(--ink-faint); font-size: 12px; letter-spacing: 0.04em; }
+
+  /* ── Trash section ── */
+  .trash-section { margin-top: 48px; }
+  .trash-section table tbody tr { background: var(--trash-bg); }
+  .trash-section table tbody tr:hover { background: #f5f2ee; }
+  .trash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
+  .trash-header .section-label { border-bottom: 1px solid #ddd; color: #aaa; margin-bottom: 0; padding-bottom: 8px; flex: 1; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 9px 20px;
+    font-size: 12px; letter-spacing: 0.04em;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .main-wrap { padding: 20px 16px; }
+    header { padding: 12px 16px; }
+    .size-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Level Up ET</h1>
+  <span>Inventory Manager</span>
+</header>
+
+<div class="main-wrap">
+
+  <!-- ENTRY FORM -->
+  <section>
+    <div class="section-label">Add Product</div>
+    <div class="entry-card">
+
+      <!-- Step 1: Product code -->
+      <div id="step1">
+        <div>
+          <label for="productCode">Product Code / Name</label>
+          <input type="text" id="productCode" placeholder="e.g. LUE-TEE-001" autocomplete="off">
+        </div>
+        <button class="btn-primary" onclick="goToStep2()">Continue →</button>
+      </div>
+
+      <!-- Step 2: Sizes + Colors -->
+      <div id="step2">
+        <p class="step2-product-label">Editing: <strong id="step2ProductLabel"></strong> <button class="btn-ghost btn-sm" onclick="backToStep1()" style="margin-left:8px;">← Change</button></p>
+
+        <div class="form-group">
+          <label>Stock Quantities</label>
+          <div class="size-grid">
+            <div class="size-cell"><label>S</label><input type="number" id="qty-S" min="0" value="0"></div>
+            <div class="size-cell"><label>M</label><input type="number" id="qty-M" min="0" value="0"></div>
+            <div class="size-cell"><label>L</label><input type="number" id="qty-L" min="0" value="0"></div>
+            <div class="size-cell"><label>XL</label><input type="number" id="qty-XL" min="0" value="0"></div>
+            <div class="size-cell"><label>XXL</label><input type="number" id="qty-XXL" min="0" value="0"></div>
+            <div class="size-cell"><label>XXXL</label><input type="number" id="qty-XXXL" min="0" value="0"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Colors</label>
+          <div class="color-chips" id="colorChips">
+            <label class="color-chip"><input type="checkbox" value="Black"> Black</label>
+            <label class="color-chip"><input type="checkbox" value="White"> White</label>
+            <label class="color-chip"><input type="checkbox" value="Grey"> Grey</label>
+            <label class="color-chip"><input type="checkbox" value="Navy"> Navy</label>
+            <label class="color-chip"><input type="checkbox" value="Red"> Red</label>
+            <label class="color-chip"><input type="checkbox" value="Brown"> Brown</label>
+            <label class="color-chip"><input type="checkbox" value="Green"> Green</label>
+            <label class="color-chip"><input type="checkbox" value="Beige"> Beige</label>
+            <label class="color-chip"><input type="checkbox" value="Camel"> Camel</label>
+            <label class="color-chip"><input type="checkbox" value="Khaki"> Khaki</label>
+          </div>
+          <div class="custom-color-row">
+            <input type="text" id="customColor" placeholder="Add custom color…">
+            <button class="btn-secondary btn-sm" onclick="addCustomColor()">+ Add</button>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-primary" onclick="saveProduct()">Save Product</button>
+          <button class="btn-ghost" onclick="cancelEntry()">Cancel</button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ACTIVE INVENTORY TABLE -->
+  <section>
+    <div class="section-label">Active Inventory <span id="activeCount" style="font-weight:400;"></span></div>
+    <div class="table-wrap">
+      <table id="activeTable">
+        <thead>
+          <tr>
+            <th>Product Code</th>
+            <th>Colors</th>
+            <th class="num">S</th>
+            <th class="num">M</th>
+            <th class="num">L</th>
+            <th class="num">XL</th>
+            <th class="num">XXL</th>
+            <th class="num">XXXL</th>
+            <th class="num">Total</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="activeBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TRASH SECTION -->
+  <div class="trash-section" id="trashSection" style="display:none;">
+    <div class="trash-header">
+      <div class="section-label" style="flex:1;">Completed / Trash <span id="trashCount" style="font-weight:400;"></span></div>
+      <button class="btn-danger btn-sm" style="margin-left:16px;margin-bottom:1px;" onclick="clearTrash()">Clear Trash</button>
+    </div>
+    <div class="table-wrap" style="margin-top:12px;">
+      <table id="trashTable">
+        <thead>
+          <tr>
+            <th>Product Code</th>
+            <th>Colors</th>
+            <th class="num">S</th>
+            <th class="num">M</th>
+            <th class="num">L</th>
+            <th class="num">XL</th>
+            <th class="num">XXL</th>
+            <th class="num">XXXL</th>
+            <th class="num">Total</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="trashBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── State & Storage ──────────────────────────────────────────────
+const STORAGE_KEY_ACTIVE = 'lue_inventory_active';
+const STORAGE_KEY_TRASH  = 'lue_inventory_trash';
+
+let activeProducts = [];
+let trashProducts  = [];
+let editingCode    = null; // null = new product
+
+function loadData() {
+  try { activeProducts = JSON.parse(localStorage.getItem(STORAGE_KEY_ACTIVE)) || []; } catch { activeProducts = []; }
+  try { trashProducts  = JSON.parse(localStorage.getItem(STORAGE_KEY_TRASH))  || []; } catch { trashProducts  = []; }
+}
+function saveData() {
+  localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(activeProducts));
+  localStorage.setItem(STORAGE_KEY_TRASH,  JSON.stringify(trashProducts));
+}
+
+// ── Form Logic ───────────────────────────────────────────────────
+function goToStep2() {
+  const code = document.getElementById('productCode').value.trim();
+  if (!code) { shake('productCode'); return; }
+  document.getElementById('step2ProductLabel').textContent = code;
+  document.getElementById('step1').style.display = 'none';
+  const s2 = document.getElementById('step2');
+  s2.classList.add('active');
+  // reset sizes
+  ['S','M','L','XL','XXL','XXXL'].forEach(s => document.getElementById('qty-'+s).value = 0);
+  // uncheck all colors
+  document.querySelectorAll('#colorChips input[type=checkbox]').forEach(cb => cb.checked = false);
+  document.getElementById('customColor').value = '';
+}
+
+function backToStep1() {
+  document.getElementById('step1').style.display = 'flex';
+  document.getElementById('step2').classList.remove('active');
+}
+
+function cancelEntry() {
+  document.getElementById('productCode').value = '';
+  backToStep1();
+}
+
+function addCustomColor() {
+  const input = document.getElementById('customColor');
+  const val = input.value.trim();
+  if (!val) return;
+  // avoid duplicates
+  const chips = document.getElementById('colorChips');
+  const existing = [...chips.querySelectorAll('input')].some(i => i.value.toLowerCase() === val.toLowerCase());
+  if (existing) { input.value = ''; return; }
+  const label = document.createElement('label');
+  label.className = 'color-chip';
+  label.innerHTML = `<input type="checkbox" value="${val}" checked> ${val}`;
+  chips.appendChild(label);
+  input.value = '';
+}
+
+function saveProduct() {
+  const code   = document.getElementById('productCode').value.trim();
+  const sizes  = {};
+  ['S','M','L','XL','XXL','XXXL'].forEach(s => {
+    sizes[s] = parseInt(document.getElementById('qty-'+s).value, 10) || 0;
+  });
+  const colors = [...document.querySelectorAll('#colorChips input[type=checkbox]:checked')].map(cb => cb.value);
+
+  const product = {
+    id: Date.now(),
+    code,
+    colors,
+    sizes,
+    addedAt: new Date().toISOString()
+  };
+
+  // Check for duplicate code
+  if (activeProducts.some(p => p.code.toLowerCase() === code.toLowerCase())) {
+    toast(`"${code}" already exists in active inventory.`);
+    return;
+  }
+
+  activeProducts.unshift(product);
+  saveData();
+  renderTables();
+  cancelEntry();
+  toast(`"${code}" added.`);
+}
+
+// ── Actions ──────────────────────────────────────────────────────
+function markDone(id) {
+  const idx = activeProducts.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  const [product] = activeProducts.splice(idx, 1);
+  product.doneAt = new Date().toISOString();
+  trashProducts.unshift(product);
+  saveData();
+  renderTables();
+  toast(`"${product.code}" moved to trash.`);
+}
+
+function restoreProduct(id) {
+  const idx = trashProducts.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  const [product] = trashProducts.splice(idx, 1);
+  delete product.doneAt;
+  activeProducts.unshift(product);
+  saveData();
+  renderTables();
+  toast(`"${product.code}" restored.`);
+}
+
+function clearTrash() {
+  if (trashProducts.length === 0) return;
+  if (!confirm(`Permanently delete ${trashProducts.length} item(s) from trash?`)) return;
+  trashProducts = [];
+  saveData();
+  renderTables();
+  toast('Trash cleared.');
+}
+
+// ── Rendering ────────────────────────────────────────────────────
+const SIZES = ['S','M','L','XL','XXL','XXXL'];
+
+function renderRow(product, isTrash) {
+  const tr = document.createElement('tr');
+  const total = SIZES.reduce((sum, s) => sum + (product.sizes[s] || 0), 0);
+
+  const colorHtml = product.colors.length
+    ? product.colors.map(c => `<span class="color-tag">${c}</span>`).join('')
+    : '<span style="color:#bbb;font-size:11px;">—</span>';
+
+  const sizeNums = SIZES.map(s => {
+    const n = product.sizes[s] || 0;
+    return `<td class="num${n === 0 ? ' zero' : ''}">${n}</td>`;
+  }).join('');
+
+  const actionBtn = isTrash
+    ? `<button class="btn-ghost btn-sm" onclick="restoreProduct(${product.id})">↩ Restore</button>`
+    : `<button class="btn-done" onclick="markDone(${product.id})">Done ✓</button>`;
+
+  tr.innerHTML = `
+    <td class="code">${product.code}</td>
+    <td class="colors">${colorHtml}</td>
+    ${sizeNums}
+    <td class="num" style="font-weight:700;color:var(--ink);">${total}</td>
+    <td class="actions">${actionBtn}</td>
+  `;
+  return tr;
+}
+
+function renderTables() {
+  const activeBody = document.getElementById('activeBody');
+  const trashBody  = document.getElementById('trashBody');
+  activeBody.innerHTML = '';
+  trashBody.innerHTML  = '';
+
+  if (activeProducts.length === 0) {
+    activeBody.innerHTML = `<tr class="empty-row"><td colspan="10">No products yet — add one above.</td></tr>`;
+  } else {
+    activeProducts.forEach(p => activeBody.appendChild(renderRow(p, false)));
+  }
+
+  if (trashProducts.length === 0) {
+    trashBody.innerHTML = `<tr class="empty-row"><td colspan="10">Trash is empty.</td></tr>`;
+  } else {
+    trashProducts.forEach(p => trashBody.appendChild(renderRow(p, true)));
+  }
+
+  document.getElementById('activeCount').textContent = activeProducts.length ? `(${activeProducts.length})` : '';
+  document.getElementById('trashCount').textContent  = trashProducts.length  ? `(${trashProducts.length})`  : '';
+  document.getElementById('trashSection').style.display = trashProducts.length ? 'block' : 'none';
+}
+
+// ── Helpers ───────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function shake(id) {
+  const el = document.getElementById(id);
+  el.style.borderColor = 'var(--red)';
+  el.focus();
+  setTimeout(() => el.style.borderColor = '', 1200);
+}
+
+// Enter key on step 1
+document.getElementById('productCode').addEventListener('keydown', e => {
+  if (e.key === 'Enter') goToStep2();
+});
+document.getElementById('customColor').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addCustomColor();
+});
+
+// ── Init ──────────────────────────────────────────────────────────
+loadData();
+renderTables();
+</script>
+</body>
+</html>
